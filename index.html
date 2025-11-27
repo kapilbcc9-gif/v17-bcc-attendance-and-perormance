@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BCC Manager V17 (Ranking & Print)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background-color: #f0f2f5; -webkit-tap-highlight-color: transparent; }
+        .btn-primary { background-color: #128C7E; color: white; }
+        .btn-primary:hover { background-color: #075E54; }
+        ::-webkit-scrollbar { width: 4px; height: 4px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 4px; }
+        input, select, textarea { font-size: 16px !important; }
+        .tab-active { border-bottom: 4px solid #128C7E; color: #128C7E; font-weight: bold; background: white; }
+        .tab-inactive { color: #6b7280; background: #f9fafb; }
+        .rank-1 { background: linear-gradient(to right, #fff7e6, #fff); border-left: 4px solid #FFD700; }
+        .rank-2 { background: linear-gradient(to right, #f4f4f4, #fff); border-left: 4px solid #C0C0C0; }
+        .rank-3 { background: linear-gradient(to right, #fbf2eb, #fff); border-left: 4px solid #CD7F32; }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex flex-col max-w-5xl mx-auto shadow-xl">
+
+    <!-- Sticky Header -->
+    <div class="bg-white sticky top-0 z-30 shadow-sm">
+        <div class="p-3 border-b flex justify-between items-center bg-[#128C7E] text-white">
+            <h1 class="font-bold text-lg flex items-center gap-2">
+                <i class="fas fa-university"></i> BCC Manager V17
+            </h1>
+            <button onclick="openSettings()" class="p-2"><i class="fas fa-cog fa-lg"></i></button>
+        </div>
+        
+        <!-- TABS -->
+        <div class="flex text-center border-b">
+            <button onclick="switchTab('attendance')" id="tab-attendance" class="flex-1 py-3 tab-active">
+                <i class="fas fa-check-circle mr-1"></i> Attendance
+            </button>
+            <button onclick="switchTab('marks')" id="tab-marks" class="flex-1 py-3 tab-inactive">
+                <i class="fas fa-poll mr-1"></i> Tests / Marks
+            </button>
+        </div>
+    </div>
+
+    <!-- CONTENT AREA -->
+    <div class="flex-1 p-3 overflow-y-auto pb-24">
+
+        <!-- ATTENDANCE TAB CONTENT -->
+        <div id="attendanceControls">
+            <div class="flex gap-2 mb-4 overflow-x-auto pb-1">
+                <button onclick="openMonthlyReport()" class="flex-1 bg-purple-600 text-white px-3 py-2 rounded-lg font-bold text-sm shadow whitespace-nowrap flex items-center justify-center gap-2">
+                    <i class="fas fa-calendar-alt"></i> Monthly View
+                </button>
+                <button onclick="openHistory()" class="flex-1 bg-blue-600 text-white px-3 py-2 rounded-lg font-bold text-sm shadow whitespace-nowrap flex items-center justify-center gap-2">
+                    <i class="fas fa-history"></i> Daily Log
+                </button>
+            </div>
+
+            <div class="bg-white p-3 rounded-xl shadow mb-3">
+                <div class="flex justify-between items-center mb-2">
+                    <label class="text-xs font-bold text-gray-500 uppercase">Current Batch</label>
+                    <div class="text-xs text-gray-400" id="currentDateDisplay"></div>
+                </div>
+                <div class="flex gap-2 mb-2">
+                    <select id="batchSelect" onchange="handleBatchChange()" class="w-full p-2 border rounded font-bold bg-gray-50 outline-none"></select>
+                    <button onclick="addNewBatch()" class="bg-gray-800 text-white px-3 rounded font-bold">+</button>
+                </div>
+                
+                <div class="flex gap-2">
+                     <button onclick="openLeftStudentsModal()" class="flex-1 bg-gray-100 text-gray-600 text-xs py-2 rounded border">Removed Students</button>
+                     <button onclick="downloadSampleCSV()" class="flex-1 bg-gray-100 text-blue-600 text-xs py-2 rounded border">Student CSV Format</button>
+                </div>
+                
+                <div class="mt-2 flex gap-2">
+                    <input type="file" id="csvInput" accept=".csv" class="hidden" onchange="importCSV(this)">
+                    <button onclick="document.getElementById('csvInput').click()" class="flex-1 bg-green-50 text-green-700 border border-green-200 py-2 rounded text-xs font-bold">
+                        <i class="fas fa-file-excel mr-1"></i> Import Excel
+                    </button>
+                    <button onclick="openAddStudentModal()" class="flex-1 bg-black text-white py-2 rounded text-xs font-bold">
+                        <i class="fas fa-plus mr-1"></i> Add Student
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- MARKS TAB CONTENT -->
+        <div id="marksControls" class="hidden space-y-2 mb-4">
+            <div class="bg-white p-3 rounded-xl shadow">
+                <label class="text-xs font-bold text-gray-500 uppercase mb-2 block">Batch Selection</label>
+                <div class="flex gap-2 mb-4">
+                    <select id="marksBatchSelect" onchange="handleMarksBatchChange()" class="w-full p-2 border rounded font-bold bg-gray-50 outline-none"></select>
+                </div>
+
+                <div class="flex gap-2 mb-3">
+                    <button onclick="openRankingModal()" class="flex-1 bg-gradient-to-r from-yellow-400 to-orange-500 text-white py-3 rounded-lg font-bold shadow-md flex items-center justify-center gap-2 text-sm">
+                        <i class="fas fa-trophy"></i> Ranking & Print
+                    </button>
+                    <button onclick="openManageTestsModal()" class="flex-1 bg-blue-100 text-blue-800 border border-blue-200 py-3 rounded-lg font-bold shadow-sm flex items-center justify-center gap-2 text-sm">
+                        <i class="fas fa-edit"></i> Manage Tests
+                    </button>
+                </div>
+
+                <div class="bg-purple-50 p-3 rounded border border-purple-100">
+                    <p class="text-xs font-bold text-purple-800 mb-2">NEW TEST ENTRY</p>
+                    <div class="flex gap-2 mb-2">
+                        <input type="date" id="testDateInput" class="flex-1 border p-2 rounded text-sm text-gray-700 font-bold">
+                    </div>
+                    <div class="flex gap-2 mb-2">
+                        <input type="text" id="testName" placeholder="Test Name (e.g. Integration)" class="flex-[2] border p-2 rounded text-sm">
+                        <input type="tel" id="maxMarks" placeholder="Max" class="flex-1 border p-2 rounded text-sm w-16 text-center">
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="downloadMarksCSV()" class="flex-1 text-xs text-blue-600 underline text-left pl-1">Get CSV Format</button>
+                        <input type="file" id="marksCsvInput" accept=".csv" class="hidden" onchange="importMarksCSV(this)">
+                        <button onclick="document.getElementById('marksCsvInput').click()" class="bg-white border border-purple-300 text-purple-700 px-3 py-1 rounded text-xs font-bold shadow-sm">
+                            <i class="fas fa-upload mr-1"></i> Upload Marks
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- LIST AREA -->
+        <div id="mainList" class="space-y-2"></div>
+
+    </div>
+
+    <!-- BOTTOM ACTION BAR -->
+    <div class="fixed bottom-0 left-0 right-0 bg-white p-3 border-t shadow-lg z-40 max-w-5xl mx-auto">
+        <div id="attendanceActions" class="flex gap-2 items-center">
+             <div class="bg-red-100 text-red-800 px-3 py-2 rounded-lg text-xs font-bold whitespace-nowrap">
+                <span id="absentCount">0</span> Absent
+            </div>
+            <button onclick="saveAttendance()" class="flex-1 bg-green-600 text-white py-3 rounded-lg font-bold shadow-lg active:scale-95 transition flex items-center justify-center gap-2">
+                <i class="fas fa-save"></i> Save
+            </button>
+            <button onclick="openSendModal('attendance')" class="flex-1 bg-blue-600 text-white py-3 rounded-lg font-bold shadow-lg active:scale-95 transition flex items-center justify-center gap-2">
+                <i class="fab fa-whatsapp"></i> Send
+            </button>
+        </div>
+
+        <div id="marksActions" class="hidden flex gap-2">
+            <button onclick="saveMarks()" class="flex-1 bg-purple-600 text-white py-3 rounded-lg font-bold shadow-lg active:scale-95 transition flex items-center justify-center gap-2">
+                <i class="fas fa-save"></i> Save Results
+            </button>
+            <button onclick="openSendModal('marks')" class="flex-1 bg-blue-600 text-white py-3 rounded-lg font-bold shadow-lg active:scale-95 transition flex items-center justify-center gap-2">
+                <i class="fab fa-whatsapp"></i> Send
+            </button>
+        </div>
+    </div>
+
+    <!-- MODALS -->
+
+    <!-- RANKING MODAL (UPDATED) -->
+    <div id="rankingModal" class="fixed inset-0 bg-black bg-opacity-90 hidden flex items-center justify-center z-50 p-2">
+        <div class="bg-white w-full max-w-4xl rounded-2xl shadow-2xl overflow-hidden flex flex-col h-[90vh]">
+            <div class="bg-gradient-to-r from-orange-500 to-red-500 p-4 text-white flex justify-between items-center">
+                <h3 class="font-bold text-lg"><i class="fas fa-chart-line mr-2"></i>Result Analysis</h3>
+                <button onclick="closeModal('rankingModal')" class="text-white bg-white/20 rounded-full p-1 w-8 h-8"><i class="fas fa-times"></i></button>
+            </div>
+            
+            <!-- Controls -->
+            <div class="p-3 bg-orange-50 border-b border-orange-100 flex flex-col gap-2">
+                <select id="rankingTestSelect" onchange="renderRankingList()" class="w-full p-2 border rounded font-bold text-sm text-gray-800">
+                    <option value="-1">📊 All Tests (Overall Average)</option>
+                    <!-- Tests populated via JS -->
+                </select>
+                <div class="flex justify-between items-center">
+                    <span class="text-xs text-orange-700 font-bold" id="rankSubtitle">Select a test to view details</span>
+                    <div class="flex gap-2">
+                        <button onclick="printRanking()" class="bg-gray-800 text-white px-3 py-1.5 rounded text-xs font-bold shadow hover:bg-gray-700">
+                            <i class="fas fa-print mr-1"></i> Print List
+                        </button>
+                        <button onclick="downloadRankingCSV()" class="bg-green-600 text-white px-3 py-1.5 rounded text-xs font-bold shadow hover:bg-green-700">
+                            <i class="fas fa-download mr-1"></i> Excel
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-2 md:p-4 bg-gray-50" id="rankingPrintArea">
+                <div id="rankingList" class="space-y-2"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MANAGE TESTS MODAL -->
+    <div id="manageTestsModal" class="fixed inset-0 bg-black bg-opacity-90 hidden flex items-center justify-center z-50 p-2">
+        <div class="bg-white w-full max-w-md rounded-xl shadow-2xl overflow-hidden flex flex-col h-[85vh]">
+            <div class="bg-blue-800 p-4 text-white flex justify-between items-center">
+                <h3 class="font-bold text-lg"><i class="fas fa-edit mr-2"></i>Edit Past Tests</h3>
+                <button onclick="closeModal('manageTestsModal')" class="text-white bg-white/20 rounded-full p-1 w-8 h-8"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="p-3 bg-blue-50 text-xs text-blue-800 text-center border-b">
+                Click "Edit" to modify marks or fix errors.
+            </div>
+            <div class="flex-1 overflow-y-auto p-4 bg-gray-50">
+                <div id="pastTestsList" class="space-y-3"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- EDIT TEST MARKS MODAL -->
+    <div id="editTestMarksModal" class="fixed inset-0 bg-black bg-opacity-95 hidden flex items-center justify-center z-50 p-2">
+        <div class="bg-white w-full max-w-md rounded-xl shadow-2xl overflow-hidden flex flex-col h-[90vh]">
+            <div class="bg-purple-700 p-3 text-white flex justify-between items-center">
+                <h3 class="font-bold">Correct Marks</h3>
+                <button onclick="closeModal('editTestMarksModal')" class="text-white"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="p-3 bg-purple-50 border-b space-y-2">
+                <input type="hidden" id="editingTestIndex">
+                <div class="flex gap-2">
+                    <input type="date" id="editTestDate" class="border p-2 rounded text-sm font-bold flex-1">
+                    <input type="tel" id="editTestMax" class="border p-2 rounded text-sm w-20 text-center" placeholder="Max">
+                </div>
+                <input type="text" id="editTestName" class="w-full border p-2 rounded text-sm font-bold">
+            </div>
+            <div class="flex-1 overflow-y-auto p-3" id="editMarksList"></div>
+            <div class="p-3 border-t bg-white">
+                <button onclick="updateTestMarks()" class="w-full bg-green-600 text-white py-3 rounded-lg font-bold shadow">
+                    Update & Save Changes
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- STUDENT PROFILE MODAL -->
+    <div id="studentProfileModal" class="fixed inset-0 bg-black bg-opacity-90 hidden flex items-center justify-center z-50 p-2">
+        <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden flex flex-col h-[85vh]">
+            <div class="bg-blue-800 p-4 text-white flex justify-between items-center">
+                <h3 class="font-bold text-lg"><i class="fas fa-chart-bar mr-2"></i>Student Performance</h3>
+                <button onclick="closeModal('studentProfileModal')" class="text-white bg-white/20 rounded-full p-1 w-8 h-8"><i class="fas fa-times"></i></button>
+            </div>
+            <div id="profileContent" class="flex-1 overflow-y-auto p-4 bg-gray-50"></div>
+            <div class="p-4 bg-white border-t">
+                <button id="sendProfileReportBtn" class="w-full bg-green-600 text-white py-3 rounded-xl font-bold shadow-lg flex items-center justify-center gap-2">
+                    <i class="fab fa-whatsapp"></i> Send Full Report to Parent
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Monthly Report Modal -->
+    <div id="monthlyModal" class="fixed inset-0 bg-black bg-opacity-90 hidden flex items-center justify-center z-50 p-2">
+        <div class="bg-white w-full max-w-6xl rounded-xl shadow-2xl overflow-hidden h-[90vh] flex flex-col">
+            <div class="bg-purple-700 p-3 text-white flex justify-between items-center">
+                <h3 class="font-bold text-sm"><i class="fas fa-calendar-alt mr-2"></i>Monthly Attendance</h3>
+                <button onclick="closeModal('monthlyModal')" class="text-white"><i class="fas fa-times fa-lg"></i></button>
+            </div>
+            <div class="p-3 bg-gray-100 flex gap-2 items-center">
+                <input type="month" id="reportMonth" class="p-2 border rounded font-bold text-sm flex-1" onchange="loadMonthlyData()">
+                <select id="reportBatch" class="p-2 border rounded font-bold text-sm flex-[2]" onchange="loadMonthlyData()"></select>
+            </div>
+            <div class="flex-1 overflow-auto p-2 bg-white">
+                <div id="monthlyGrid" class="min-w-max"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- History & Export Modal -->
+    <div id="historyModal" class="fixed inset-0 bg-black bg-opacity-90 hidden flex items-center justify-center z-50 p-4">
+        <div class="bg-white w-full max-w-4xl rounded-xl shadow-2xl overflow-hidden h-[85vh] flex flex-col">
+            <div class="bg-blue-600 p-4 text-white flex justify-between items-center">
+                <h3 class="font-bold text-lg"><i class="fas fa-history mr-2"></i>Logs & Reports</h3>
+                <button onclick="closeModal('historyModal')" class="text-white"><i class="fas fa-times fa-lg"></i></button>
+            </div>
+            <div class="bg-blue-50 p-4 border-b border-blue-100">
+                <p class="text-xs font-bold text-blue-800 mb-2 uppercase">Download Excel Report</p>
+                <div class="flex gap-2 mb-2">
+                    <div class="flex-1"><label class="text-[10px] text-gray-500">From</label><input type="date" id="exportStart" class="w-full p-2 border rounded text-sm"></div>
+                    <div class="flex-1"><label class="text-[10px] text-gray-500">To</label><input type="date" id="exportEnd" class="w-full p-2 border rounded text-sm"></div>
+                </div>
+                <div class="flex gap-2">
+                    <select id="historyBatch" class="flex-[2] p-2 border rounded text-sm" onchange="loadHistoryData()"></select>
+                    <button onclick="exportHistoryCSV()" class="flex-1 bg-green-600 text-white px-2 py-2 rounded font-bold text-sm shadow"><i class="fas fa-file-excel"></i> Download</button>
+                </div>
+            </div>
+            <div class="p-3 bg-gray-100 border-b flex justify-between items-center">
+                <span class="text-xs font-bold text-gray-600">VIEW SINGLE DAY:</span>
+                <input type="date" id="historyDate" class="p-1 border rounded text-sm" onchange="loadHistoryData()">
+            </div>
+            <div class="flex-1 overflow-y-auto p-4">
+                <table class="w-full border-collapse text-sm"><thead><tr class="bg-gray-200 text-gray-700"><th class="p-2 text-left">Name</th><th class="p-2 text-center">Status</th><th class="p-2 text-right">Mobile</th></tr></thead><tbody id="historyTableBody"></tbody></table>
+                <div id="noHistoryMsg" class="text-center text-gray-400 mt-10">No record found for selected date.</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modals for Add/Edit/Settings/Left etc. (Kept same structure) -->
+    <div id="addStudentModal" class="fixed inset-0 bg-black bg-opacity-90 hidden flex items-center justify-center z-50 p-4"><div class="bg-white w-full max-w-sm rounded-xl p-4 shadow-2xl"><h3 class="font-bold text-lg mb-4">Add New Student</h3><div class="space-y-3"><input type="text" id="addName" placeholder="Student Name" class="w-full border p-2 rounded"><input type="tel" id="addFather" placeholder="Father No (91...)" class="w-full border p-2 rounded"><input type="tel" id="addMother" placeholder="Mother No (91...)" class="w-full border p-2 rounded"></div><div class="mt-6 flex gap-2"><button onclick="closeModal('addStudentModal')" class="flex-1 py-3 text-gray-500 font-bold">Cancel</button><button onclick="addStudentFromModal()" class="flex-1 bg-black text-white rounded-lg font-bold">Add</button></div></div></div>
+    <div id="editModal" class="fixed inset-0 bg-black bg-opacity-90 hidden flex items-center justify-center z-50 p-4"><div class="bg-white w-full max-w-sm rounded-xl p-4 shadow-2xl"><h3 class="font-bold text-lg mb-4">Edit Student</h3><input type="hidden" id="editId"><div class="space-y-3"><label class="text-xs font-bold text-gray-500">Name</label><input type="text" id="editName" class="w-full border p-2 rounded"><label class="text-xs font-bold text-gray-500">Father Mobile</label><input type="tel" id="editFather" class="w-full border p-2 rounded"><label class="text-xs font-bold text-gray-500">Mother Mobile</label><input type="tel" id="editMother" class="w-full border p-2 rounded"></div><div class="mt-6 flex gap-2"><button onclick="closeModal('editModal')" class="flex-1 py-3 text-gray-500 font-bold">Cancel</button><button onclick="saveStudentEdit()" class="flex-1 bg-blue-600 text-white rounded-lg font-bold">Save</button></div></div></div>
+    <div id="sendModal" class="fixed inset-0 bg-black bg-opacity-90 hidden flex items-center justify-center z-50 p-4"><div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[80vh]"><div id="sendHeader" class="bg-[#128C7E] p-4 text-white flex justify-between items-center"><h3 class="font-bold">Send Messages</h3><button onclick="closeModal('sendModal')" class="text-white"><i class="fas fa-times"></i></button></div><div class="p-3 bg-gray-50 text-xs text-gray-500 text-center border-b">Tip: Use two thumbs for speed sending.</div><div id="sendingList" class="flex-1 overflow-y-auto p-4 space-y-3"></div></div></div>
+    <div id="settingsModal" class="fixed inset-0 bg-black bg-opacity-90 hidden flex items-center justify-center z-50 p-4"><div class="bg-white w-full max-w-sm rounded-xl p-6 shadow-2xl overflow-y-auto max-h-[90vh]"><h3 class="text-xl font-bold mb-4">Settings</h3><div class="bg-indigo-50 p-3 rounded-lg mb-4 border border-indigo-100"><p class="text-xs font-bold text-indigo-800 mb-2">BACKUP & RESTORE</p><button onclick="downloadData()" class="w-full bg-indigo-600 text-white py-2 rounded mb-2 text-sm font-bold">Download Backup</button><input type="file" id="uploadFile" accept=".json" class="hidden" onchange="uploadData(this)"><button onclick="document.getElementById('uploadFile').click()" class="w-full border border-indigo-600 text-indigo-600 py-2 rounded text-sm font-bold bg-white">Restore Backup</button></div><div class="mb-4"><button onclick="downloadFullReport()" class="w-full bg-green-600 text-white py-2 rounded text-sm font-bold"><i class="fas fa-file-excel mr-2"></i> Download Student List</button></div><div class="space-y-2"><label class="text-xs font-bold text-gray-600">Voice Note Link</label><input type="text" id="audioLink" class="w-full border p-2 rounded text-sm"><label class="text-xs font-bold text-gray-600">Attendance Template</label><textarea id="msgTemplate" rows="2" class="w-full border p-2 rounded text-sm"></textarea><label class="text-xs font-bold text-gray-600">Marks Template</label><textarea id="marksTemplate" rows="2" class="w-full border p-2 rounded text-sm"></textarea></div><div class="mt-6 flex gap-2"><button onclick="closeModal('settingsModal')" class="flex-1 py-3 text-gray-500 font-bold">Close</button><button onclick="saveSettings()" class="flex-1 bg-black text-white rounded-lg font-bold">Save</button></div></div></div>
+    <div id="leftStudentsModal" class="fixed inset-0 bg-black bg-opacity-90 hidden flex items-center justify-center z-50 p-4"><div class="bg-white w-full max-w-md rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[80vh]"><div class="bg-gray-800 p-4 text-white flex justify-between items-center"><h3 class="font-bold">Removed Students</h3><button onclick="closeModal('leftStudentsModal')" class="text-white"><i class="fas fa-times"></i></button></div><div class="flex-1 overflow-y-auto p-4"><table class="w-full text-left text-sm"><tbody id="leftStudentsList"></tbody></table><div id="noLeftStudentsMsg" class="text-center text-gray-400 mt-5 hidden">List empty.</div></div></div></div>
+
+    <script>
+        // --- DATA ---
+        let data = JSON.parse(localStorage.getItem('bcc_data_v10')) || { batches: ["12th Maths"], students: [], history: [], marksHistory: [], settings: { audioUrl: "", template: "Namaste, Your ward {name} is ABSENT today. - BCC", marksTemplate: "Namaste, Result for {test}: {marks}/{max}. - BCC" } };
+        let currentTab='attendance', selectedAbsent=[], currentMarks={}, todayStr=new Date().toISOString().split('T')[0], editingTestIndex=-1;
+
+        function init() {
+            if(!data.settings.marksTemplate) data.settings.marksTemplate = "Namaste, Result for {test}: {marks}/{max}. - BCC";
+            if(!data.marksHistory) data.marksHistory = [];
+            renderBatches();
+            document.getElementById('currentDateDisplay').innerText = new Date().toLocaleDateString('en-IN');
+            document.getElementById('testDateInput').value = todayStr;
+            loadSettings();
+            const d = new Date();
+            document.getElementById('exportEnd').value = todayStr;
+            document.getElementById('exportStart').value = new Date(d.getFullYear(), d.getMonth(), 1).toISOString().split('T')[0];
+            loadMainList();
+        }
+
+        // --- CORE FUNCTIONS ---
+        function loadSettings() { document.getElementById('audioLink').value = data.settings.audioUrl || ""; document.getElementById('msgTemplate').value = data.settings.template; document.getElementById('marksTemplate').value = data.settings.marksTemplate; }
+        function switchTab(tab) { currentTab = tab; document.getElementById('tab-attendance').className = tab==='attendance'?'flex-1 py-3 tab-active':'flex-1 py-3 tab-inactive'; document.getElementById('tab-marks').className = tab==='marks'?'flex-1 py-3 tab-active':'flex-1 py-3 tab-inactive'; 
+            if(tab === 'attendance') { document.getElementById('attendanceControls').classList.remove('hidden'); document.getElementById('marksControls').classList.add('hidden'); document.getElementById('attendanceActions').classList.remove('hidden'); document.getElementById('marksActions').classList.add('hidden'); } 
+            else { document.getElementById('attendanceControls').classList.add('hidden'); document.getElementById('marksControls').classList.remove('hidden'); document.getElementById('attendanceActions').classList.add('hidden'); document.getElementById('marksActions').classList.remove('hidden'); renderBatches(); }
+            loadMainList();
+        }
+        function handleBatchChange() { loadMainList(); }
+        function handleMarksBatchChange() { loadMainList(); }
+        function loadMainList() {
+            const batchSelectId = currentTab === 'attendance' ? 'batchSelect' : 'marksBatchSelect';
+            const batch = document.getElementById(batchSelectId).value;
+            const list = document.getElementById('mainList'); list.innerHTML = '';
+            const students = data.students.filter(s => s.batch === batch && s.active !== false);
+            if(students.length === 0) { list.innerHTML = `<div class="p-8 text-center text-gray-400">Empty Batch. Add students.</div>`; return; }
+            if(currentTab === 'attendance') {
+                selectedAbsent = []; updateAbsentCount();
+                students.forEach(s => {
+                    const div = document.createElement('div'); div.className = "flex items-center p-4 border rounded-xl bg-white shadow-sm active:bg-gray-50 transition relative mb-2";
+                    div.onclick = (e) => { if(!['BUTTON','I','INPUT'].includes(e.target.tagName)){ const cb=div.querySelector('.att-cb'); cb.checked=!cb.checked; toggleAbsent(s.id, cb.checked); } };
+                    div.innerHTML = `<input type="checkbox" class="att-cb w-6 h-6 mr-4 accent-red-600 rounded" onchange="toggleAbsent(${s.id}, this.checked)"><div class="flex-1"><div class="font-bold text-gray-800 text-lg">${s.name}</div><div class="text-xs text-gray-400 flex gap-3 mt-1">${s.father ? `<i class="fas fa-male"></i> ${s.father.slice(-4)}` : ''} ${s.mother ? `<i class="fas fa-female"></i> ${s.mother.slice(-4)}` : ''}</div></div><div class="flex gap-2"><button onclick="openEditModal(${s.id})" class="text-blue-400 p-2"><i class="fas fa-pencil-alt"></i></button><button onclick="markStudentLeft(${s.id})" class="text-gray-300 p-2 hover:text-red-500"><i class="fas fa-times"></i></button></div>`;
+                    list.appendChild(div);
+                });
+            } else {
+                currentMarks = {};
+                students.forEach(s => {
+                    const div = document.createElement('div'); div.className = "flex items-center p-3 border rounded-xl bg-white shadow-sm mb-2";
+                    div.innerHTML = `<button onclick="openStudentProfile(${s.id})" class="text-blue-600 mr-3 p-1"><i class="fas fa-chart-bar text-xl"></i></button><div class="flex-1 font-bold text-gray-700">${s.name}</div><input type="tel" placeholder="Marks" class="w-20 border-2 border-purple-200 p-2 rounded-lg text-center font-bold text-lg focus:border-purple-600 outline-none marks-input" oninput="updateMarks(${s.id}, this.value)">`;
+                    list.appendChild(div);
+                });
+            }
+        }
+
+        // --- ATTENDANCE & MARKS OPS ---
+        function toggleAbsent(id, checked) { const s=data.students.find(x=>x.id===id); if(checked) selectedAbsent.push(s); else selectedAbsent=selectedAbsent.filter(x=>x.id!==id); updateAbsentCount(); }
+        function updateAbsentCount() { document.getElementById('absentCount').innerText = selectedAbsent.length; }
+        function saveAttendance() { const batch=document.getElementById('batchSelect').value; if(selectedAbsent.length===0 && !confirm("Save as 'All Present'?")) return; data.history=data.history.filter(h=>!(h.date===todayStr && h.batch===batch)); data.history.push({date:todayStr, batch:batch, absentIds:selectedAbsent.map(s=>s.id)}); saveData(); alert("✅ Saved!"); }
+        function updateMarks(id, val) { if(val) currentMarks[id]=val; else delete currentMarks[id]; }
+        function saveMarks() { const tn=document.getElementById('testName').value, mm=document.getElementById('maxMarks').value, td=document.getElementById('testDateInput').value||todayStr; if(!tn||!mm) return alert("Enter Test Details"); if(Object.keys(currentMarks).length===0) return alert("Enter Marks"); const batch=document.getElementById('marksBatchSelect').value; data.marksHistory.push({date:td, batch:batch, title:tn, maxMarks:mm, results:currentMarks}); saveData(); alert("✅ Marks Saved!"); }
+
+        // --- RANKING (UPDATED) ---
+        let currentRankingList = []; // Store for CSV export
+        
+        function openRankingModal() {
+            const batch = document.getElementById('marksBatchSelect').value;
+            const select = document.getElementById('rankingTestSelect');
+            select.innerHTML = '<option value="-1">📊 All Tests (Overall Aggregate)</option>';
+            
+            // Populate Tests
+            const tests = data.marksHistory.filter(t => t.batch === batch).sort((a,b) => new Date(b.date) - new Date(a.date));
+            tests.forEach((t, idx) => {
+                // Find actual index in main array to reference later if needed, or just use filtered index
+                select.innerHTML += `<option value="${idx}">${t.date} : ${t.title} (Max: ${t.maxMarks})</option>`;
+            });
+            
+            renderRankingList();
+            document.getElementById('rankingModal').classList.remove('hidden');
+        }
+
+        function renderRankingList() {
+            const batch = document.getElementById('marksBatchSelect').value;
+            const testIdx = document.getElementById('rankingTestSelect').value;
+            const container = document.getElementById('rankingList');
+            container.innerHTML = '';
+            
+            const students = data.students.filter(s => s.batch === batch && s.active !== false);
+            let rankList = [];
+
+            if(testIdx == -1) {
+                // Aggregate
+                document.getElementById('rankSubtitle').innerText = "Overall Class Performance";
+                rankList = students.map(s => {
+                    let obt=0, max=0, cnt=0;
+                    data.marksHistory.forEach(t => { if(t.batch===batch && t.results[s.id]) { obt+=parseFloat(t.results[s.id]); max+=parseFloat(t.maxMarks); cnt++; } });
+                    let pct = max>0 ? (obt/max)*100 : 0;
+                    return { ...s, totalObtained: obt, totalMax: max, percentage: pct, testsCount: cnt, label: 'Agg' };
+                });
+            } else {
+                // Specific Test
+                const tests = data.marksHistory.filter(t => t.batch === batch).sort((a,b) => new Date(b.date) - new Date(a.date));
+                const targetTest = tests[testIdx];
+                document.getElementById('rankSubtitle').innerText = `Results for: ${targetTest.title}`;
+                
+                rankList = students.map(s => {
+                    let obt = targetTest.results[s.id] ? parseFloat(targetTest.results[s.id]) : 0;
+                    let attended = targetTest.results[s.id] !== undefined;
+                    let max = parseFloat(targetTest.maxMarks);
+                    let pct = attended ? (obt/max)*100 : 0;
+                    return { ...s, totalObtained: obt, totalMax: max, percentage: pct, testsCount: attended?1:0, label: 'Test' };
+                });
+            }
+
+            // Sort
+            rankList.sort((a,b) => b.percentage - a.percentage);
+            currentRankingList = rankList; // For CSV
+
+            if(rankList.every(r => r.testsCount === 0)) { container.innerHTML='<div class="text-center text-gray-400 p-5">No Data available.</div>'; return; }
+
+            rankList.forEach((s, index) => {
+                if(s.testsCount === 0) return;
+                let rankClass="bg-white border-l-4 border-gray-300", icon=`<span class="font-bold text-gray-500">#${index+1}</span>`;
+                if(index===0){rankClass="rank-1"; icon="🥇";} if(index===1){rankClass="rank-2"; icon="🥈";} if(index===2){rankClass="rank-3"; icon="🥉";}
+                
+                let msg = `Congratulations! You ranked #${index+1} with ${s.percentage.toFixed(1)}%. Keep it up! - BCC`;
+                let waBtn = s.father ? `<a href="https://wa.me/${s.father}?text=${encodeURIComponent(msg)}" target="_blank" class="text-green-600"><i class="fab fa-whatsapp"></i> Wish</a>` : '';
+                
+                container.innerHTML += `<div class="flex items-center p-3 rounded-lg shadow-sm mb-2 ${rankClass}"><div class="text-2xl mr-4 w-8 text-center">${icon}</div><div class="flex-1"><h4 class="font-bold text-gray-800">${s.name}</h4><div class="text-xs text-gray-500">Score: <span class="font-bold text-gray-700">${s.totalObtained}/${s.totalMax}</span> | Avg: <span class="font-bold ${s.percentage>=75?'text-green-600':'text-orange-600'}">${s.percentage.toFixed(1)}%</span></div></div><div>${waBtn}</div></div>`;
+            });
+        }
+
+        function downloadRankingCSV() {
+            if(!currentRankingList.length) return alert("No data to download");
+            let csv = "Rank,Name,Obtained,Max,Percentage\n";
+            currentRankingList.forEach((s, i) => {
+                if(s.testsCount > 0) csv += `${i+1},${s.name},${s.totalObtained},${s.totalMax},${s.percentage.toFixed(2)}%\n`;
+            });
+            const a = document.createElement('a'); a.href = encodeURI("data:text/csv;charset=utf-8,"+csv); a.download = "Class_Ranking.csv"; document.body.appendChild(a); a.click(); a.remove();
+        }
+
+        function printRanking() {
+            const content = document.getElementById('rankingList').innerHTML;
+            const title = document.getElementById('rankSubtitle').innerText;
+            const win = window.open('', '', 'height=600,width=800');
+            win.document.write('<html><head><title>BCC Ranking</title>');
+            win.document.write('<style>body{font-family:sans-serif;} .flex{display:flex;align-items:center;border-bottom:1px solid #eee;padding:10px;} .rank-1{background:#fff7e6;border-left:5px solid gold;} .rank-2{background:#f9f9f9;border-left:5px solid silver;} .rank-3{background:#fffbf5;border-left:5px solid #cd7f32;} .text-2xl{font-size:20px;margin-right:15px;width:30px;} .font-bold{font-weight:bold;} .text-xs{font-size:12px;color:#666;} </style>');
+            win.document.write('</head><body>');
+            win.document.write(`<h2>${title}</h2><hr>`);
+            win.document.write(content);
+            win.document.write('</body></html>');
+            win.document.close();
+            win.print();
+        }
+
+        // --- SEND/EDIT/MANAGE (Kept same logic) ---
+        function openSendModal(t){ const l=document.getElementById('sendingList'); l.innerHTML=''; 
+            if(t==='attendance'){ if(selectedAbsent.length===0) return alert("No absents"); selectedAbsent.forEach((s,i)=>appendSendRow(l,i,s,data.settings.template.replace('{name}',s.name),'Att')); }
+            else { const tn=document.getElementById('testName').value, mm=document.getElementById('maxMarks').value; if(!tn) return alert("Details needed"); let c=0; for(const [id,mk] of Object.entries(currentMarks)){ const s=data.students.find(x=>x.id==id); if(s){ appendSendRow(l,c++,s,data.settings.marksTemplate.replace('{test}',tn).replace('{marks}',mk).replace('{max}',mm).replace('{name}',s.name),`Marks: ${mk}`);}}}
+            document.getElementById('sendModal').classList.remove('hidden');
+        }
+        function appendSendRow(c,i,s,m,l){ c.innerHTML+=`<div class="bg-gray-50 p-3 rounded-xl border shadow-sm mb-2"><div class="flex justify-between mb-2"><span class="font-bold text-gray-800">${i+1}. ${s.name}</span><span class="text-xs font-bold bg-gray-200 px-2 py-1 rounded text-gray-600">${l}</span></div><div class="flex gap-2">${s.father?`<a href="https://wa.me/${s.father}?text=${encodeURIComponent(m)}" target="_blank" class="flex-1 bg-green-100 text-green-800 py-2 rounded text-center text-sm font-bold">Father</a>`:''} ${s.mother?`<a href="https://wa.me/${s.mother}?text=${encodeURIComponent(m)}" target="_blank" class="flex-1 bg-pink-100 text-pink-800 py-2 rounded text-center text-sm font-bold">Mother</a>`:''}</div></div>`; }
+        function openManageTestsModal() {
+            const batch = document.getElementById('marksBatchSelect').value; const c = document.getElementById('pastTestsList'); c.innerHTML='';
+            const tests = data.marksHistory.map((t,i)=>({...t,idx:i})).filter(t=>t.batch===batch).sort((a,b)=>new Date(b.date)-new Date(a.date));
+            if(tests.length===0) c.innerHTML='<div class="text-center text-gray-400 p-5">No tests.</div>';
+            else tests.forEach(t => c.innerHTML+=`<div class="bg-white p-3 rounded-lg border shadow-sm flex justify-between items-center"><div><h4 class="font-bold text-gray-800">${t.title}</h4><div class="text-xs text-gray-500">${t.date} | Max: ${t.maxMarks}</div></div><div class="flex gap-2"><button onclick="editTest(${t.idx})" class="bg-blue-100 text-blue-700 px-3 py-1 rounded text-xs font-bold">Edit</button><button onclick="deleteTest(${t.idx})" class="bg-red-100 text-red-700 px-3 py-1 rounded text-xs font-bold">Delete</button></div></div>`);
+            document.getElementById('manageTestsModal').classList.remove('hidden');
+        }
+        function deleteTest(i){ if(confirm("Delete Test?")){ data.marksHistory.splice(i,1); saveData(); openManageTestsModal(); } }
+        function editTest(i){ editingTestIndex=i; const t=data.marksHistory[i]; document.getElementById('editTestName').value=t.title; document.getElementById('editTestMax').value=t.maxMarks; document.getElementById('editTestDate').value=t.date; const l=document.getElementById('editMarksList'); l.innerHTML=''; data.students.filter(s=>s.batch===t.batch&&s.active!==false).forEach(s=>{ l.innerHTML+=`<div class="flex items-center justify-between py-2 border-b"><span class="text-sm font-bold text-gray-700 flex-1">${s.name}</span><input type="tel" class="edit-marks-input w-20 border p-2 rounded text-center font-bold" data-sid="${s.id}" value="${t.results[s.id]||''}"></div>`; }); closeModal('manageTestsModal'); document.getElementById('editTestMarksModal').classList.remove('hidden'); }
+        function updateTestMarks(){ if(editingTestIndex===-1)return; const inputs=document.querySelectorAll('.edit-marks-input'), res={}; inputs.forEach(i=>{if(i.value.trim()!=='')res[i.dataset.sid]=i.value.trim();}); const t=data.marksHistory[editingTestIndex]; t.title=document.getElementById('editTestName').value; t.maxMarks=document.getElementById('editTestMax').value; t.date=document.getElementById('editTestDate').value; t.results=res; saveData(); alert("Updated!"); closeModal('editTestMarksModal'); loadMainList(); }
+        
+        // --- STANDARD UTILS ---
+        function renderBatches() { const h = data.batches.map(b => `<option value="${b}">${b}</option>`).join(''); ['batchSelect','marksBatchSelect','reportBatch','historyBatch'].forEach(id => {const el=document.getElementById(id); if(el) el.innerHTML = h;}); }
+        function addNewBatch() { const n=prompt("New Batch Name:"); if(n && !data.batches.includes(n)){ data.batches.push(n); saveData(); renderBatches(); document.getElementById('batchSelect').value=n; loadMainList(); }}
+        function openAddStudentModal() { document.getElementById('addStudentModal').classList.remove('hidden'); }
+        function addStudentFromModal() { const n=document.getElementById('addName').value; let f=document.getElementById('addFather').value; let m=document.getElementById('addMother').value; const b=document.getElementById('batchSelect').value; if(!n) return alert("Name required"); if(f && f.length===10) f='91'+f; if(m && m.length===10) m='91'+m; data.students.push({id:Date.now(), name:n, father:f, mother:m, batch:b, active: true}); saveData(); loadMainList(); closeModal('addStudentModal'); document.getElementById('addName').value=''; document.getElementById('addFather').value=''; document.getElementById('addMother').value=''; }
+        function markStudentLeft(id) { if(confirm("Remove student?")) { const s = data.students.find(x => x.id === id); s.active = false; saveData(); loadMainList(); } }
+        function openLeftStudentsModal() { document.getElementById('leftStudentsModal').classList.remove('hidden'); const tb = document.getElementById('leftStudentsList'); tb.innerHTML=''; data.students.filter(s => s.active === false).forEach(s => { tb.innerHTML += `<tr class="border-b"><td class="p-2">${s.name}</td><td class="p-2"><button onclick="restore(${s.id})" class="text-green-600 font-bold text-xs bg-green-100 px-2 py-1 rounded">RESTORE</button></td></tr>`; }); }
+        function restore(id) { const s=data.students.find(x=>x.id===id); s.active=true; saveData(); openLeftStudentsModal(); loadMainList(); }
+        function downloadData() { const s="data:text/json;charset=utf-8,"+encodeURIComponent(JSON.stringify(data)); const a=document.createElement('a'); a.href=s; a.download="bcc_v17_backup.json"; document.body.appendChild(a); a.click(); a.remove(); }
+        function uploadData(i) { const f=i.files[0]; if(!f)return; const r=new FileReader(); r.onload=function(e){ try{ const n=JSON.parse(e.target.result); if(confirm("Overwrite data?")) { data=n; saveData(); init(); alert("Done!"); closeModal('settingsModal'); } }catch(e){alert("Bad File");}}; r.readAsText(f); }
+        function downloadFullReport() { let csv = "Name,Father,Mother,Batch\n"; data.students.forEach(s => csv += `${s.name},${s.father},${s.mother},${s.batch}\n`); const link = document.createElement("a"); link.href = encodeURI("data:text/csv;charset=utf-8,"+csv); link.download = "all_students.csv"; document.body.appendChild(link); link.click(); link.remove(); }
+        function downloadSampleCSV() { const csv = "data:text/csv;charset=utf-8,Name,FatherMobile,MotherMobile\nAarav,9876543210,9876543211"; const a=document.createElement("a"); a.href=encodeURI(csv); a.download="students_sample.csv"; document.body.appendChild(a); a.click(); a.remove(); }
+        function importCSV(input) { const file = input.files[0]; if(!file) return; const reader = new FileReader(); reader.onload = function(e) { const rows = e.target.result.split('\n').slice(1); const batch = document.getElementById('batchSelect').value; let count = 0; rows.forEach(row => { const cols = row.split(','); if(cols.length >= 2 && cols[0].trim()) { let f = cols[1]?.trim() || ""; let m = cols[2]?.trim() || ""; if(f && !f.startsWith('91') && f.length === 10) f = '91'+f; if(m && !m.startsWith('91') && m.length === 10) m = '91'+m; data.students.push({ id: Date.now()+Math.random(), name: cols[0].trim(), father: f, mother: m, batch: batch, active: true }); count++; } }); saveData(); loadMainList(); alert(`${count} imported!`); }; reader.readAsText(file); }
+        
+        // Fix for CSV Marks Import with Date
+        function downloadMarksCSV() { const csv = "data:text/csv;charset=utf-8,Name,Marks,Date\nAarav Sharma,45,2025-11-27\nVivaan Gupta,38,2025-11-27"; const link = document.createElement("a"); link.href = encodeURI(csv); link.download = "marks_sample.csv"; document.body.appendChild(link); link.click(); link.remove(); }
+        function importMarksCSV(input) { const file = input.files[0]; if(!file) return; const reader = new FileReader(); reader.onload = function(e) { const rows = e.target.result.split('\n').slice(1); const batch = document.getElementById('marksBatchSelect').value; const batchStudents = data.students.filter(s => s.batch === batch); let count = 0; let csvDate = ''; rows.forEach(row => { const cols = row.split(','); if(cols.length >= 2) { const csvName = cols[0].trim().toLowerCase(); const marks = cols[1].trim(); if(cols[2] && cols[2].trim()) csvDate = cols[2].trim(); const student = batchStudents.find(s => s.name.toLowerCase() === csvName); if(student) { currentMarks[student.id] = marks; count++; } } }); if(csvDate) document.getElementById('testDateInput').value = csvDate; loadMainList(); setTimeout(() => { alert(`${count} marks imported!`); loadMainList(); }, 100); }; reader.readAsText(file); }
+        
+        function openEditModal(id) { const s=data.students.find(x=>x.id===id); document.getElementById('editId').value=s.id; document.getElementById('editName').value=s.name; document.getElementById('editFather').value=s.father.replace('91',''); document.getElementById('editMother').value=s.mother.replace('91',''); document.getElementById('editModal').classList.remove('hidden'); }
+        function saveStudentEdit() { const id=document.getElementById('editId').value; const n=document.getElementById('editName').value; let f=document.getElementById('editFather').value; let m=document.getElementById('editMother').value; if(f&&f.length===10) f='91'+f; if(m&&m.length===10) m='91'+m; const idx=data.students.findIndex(x=>x.id==id); if(idx!==-1){ data.students[idx].name=n; data.students[idx].father=f; data.students[idx].mother=m; saveData(); closeModal('editModal'); loadMainList(); } }
+        // Student Profile (Re-add missing logic from V14)
+        function openStudentProfile(id) { const s = data.students.find(x => x.id === id); if(!s) return; const tests = data.marksHistory.filter(m => m.results[id] && m.batch === s.batch); const modalBody = document.getElementById('profileContent'); const parentBtn = document.getElementById('sendProfileReportBtn'); let html = `<div class="text-center mb-6"><div class="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-2 text-2xl font-bold text-blue-600">${s.name.charAt(0)}</div><h2 class="text-xl font-bold text-gray-800">${s.name}</h2><p class="text-sm text-gray-500">${s.batch}</p></div><h4 class="font-bold text-gray-600 mb-3 text-xs uppercase tracking-wider">Test Performance History</h4>`; if(tests.length === 0) { html += `<div class="text-center text-gray-400 py-10">No test records found.</div>`; parentBtn.classList.add('hidden'); } else { parentBtn.classList.remove('hidden'); let reportMsg = `Namaste, Performance Report for ${s.name}:\n`; let totalPct = 0; tests.forEach((t, index) => { const obtained = parseFloat(t.results[id]); const max = parseFloat(t.maxMarks); const pct = (obtained / max) * 100; totalPct += pct; reportMsg += `${index+1}. ${t.title}: ${obtained}/${max} (${pct.toFixed(0)}%)\n`; let barColor = pct >= 80 ? 'bg-green-500' : (pct >= 50 ? 'bg-blue-500' : 'bg-red-500'); html += `<div class="mb-4"><div class="flex justify-between text-sm mb-1"><span class="font-bold text-gray-700">${t.title}</span><span class="font-bold ${pct >= 80 ? 'text-green-600' : 'text-gray-600'}">${obtained}/${max}</span></div><div class="h-2 bg-gray-200 rounded-full overflow-hidden"><div class="h-full ${barColor} rounded-full" style="width: ${pct}%"></div></div><div class="text-xs text-gray-400 mt-1">${new Date(t.date).toLocaleDateString()}</div></div>`; }); const avg = totalPct / tests.length; reportMsg += `\nOverall Average: ${avg.toFixed(1)}%\n- Brilliant College of Commerce (BCC)`; const encoded = encodeURIComponent(reportMsg); const phone = s.father || s.mother; if(phone) { parentBtn.onclick = () => window.open(`https://wa.me/${phone}?text=${encoded}`, '_blank'); parentBtn.innerHTML = `<i class="fab fa-whatsapp"></i> Send Report to Parent (${phone.slice(-4)})`; } else { parentBtn.innerHTML = "No Parent Number Linked"; parentBtn.disabled = true; } } modalBody.innerHTML = html; document.getElementById('studentProfileModal').classList.remove('hidden'); }
+        // Monthly Report (Re-add missing)
+        function openMonthlyReport() { document.getElementById('monthlyModal').classList.remove('hidden'); const t=new Date(); document.getElementById('reportMonth').value=`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}`; document.getElementById('reportBatch').innerHTML = document.getElementById('batchSelect').innerHTML; document.getElementById('reportBatch').value = document.getElementById('batchSelect').value; loadMonthlyData(); }
+        function loadMonthlyData() { const mVal=document.getElementById('reportMonth').value; const batch=document.getElementById('reportBatch').value; const grid=document.getElementById('monthlyGrid'); if(!mVal||!batch)return; const [y,m]=mVal.split('-'); const days=new Date(y,m,0).getDate(); const studs=data.students.filter(s=>s.batch===batch && s.active!==false); if(studs.length===0){grid.innerHTML="<div class='text-center p-10 text-gray-400'>Empty</div>";return;} let h=`<table class="border-collapse w-full text-sm"><thead><tr><th class="border p-2 bg-gray-100 sticky left-0 min-w-[100px]">Name</th>`; for(let d=1;d<=days;d++)h+=`<th class="border p-1 w-[25px] text-center bg-gray-50 text-[10px] text-gray-500">${d}</th>`; h+=`<th class="border p-2 bg-gray-100 text-center text-red-600 font-bold">Tot</th></tr></thead><tbody>`; studs.forEach(s=>{ let ac=0; h+=`<tr><td class="border p-2 font-bold bg-white sticky left-0 text-xs">${s.name}</td>`; for(let d=1;d<=days;d++){ const date=`${y}-${m}-${String(d).padStart(2,'0')}`; const rec=data.history.find(x=>x.date===date && x.batch===batch); let c=""; if(!rec)c=`<div class="cell-box bg-gray-50 text-gray-300">-</div>`; else if(rec.absentIds.includes(s.id)){c=`<div class="cell-box bg-red-500 text-white font-bold">A</div>`;ac++;} else c=`<div class="cell-box bg-green-100 text-green-600 font-bold">P</div>`; h+=`<td class="border p-1">${c}</td>`; } h+=`<td class="border p-2 text-center font-bold text-red-600">${ac}</td></tr>`; }); h+=`</tbody></table>`; grid.innerHTML=h; }
+        // History & Export (Re-add missing)
+        function openHistory() { document.getElementById('historyModal').classList.remove('hidden'); document.getElementById('historyDate').value=todayStr; document.getElementById('historyBatch').innerHTML = document.getElementById('batchSelect').innerHTML; document.getElementById('historyBatch').value = document.getElementById('batchSelect').value; loadHistoryData(); }
+        function loadHistoryData() { const d=document.getElementById('historyDate').value; const b=document.getElementById('historyBatch').value; const rec=data.history.find(h=>h.date===d && h.batch===b); const tb=document.getElementById('historyTableBody'); tb.innerHTML=''; const st=data.students.filter(s=>s.batch===b && s.active!==false); if(!rec || st.length===0){document.getElementById('noHistoryMsg').classList.remove('hidden'); return;} document.getElementById('noHistoryMsg').classList.add('hidden'); st.forEach(s=>{ const isA=rec.absentIds.includes(s.id); tb.innerHTML+=`<tr class="border-b"><td class="p-2 font-bold">${s.name}</td><td class="p-2 text-center"><span class="${isA?'bg-red-100 text-red-800':'bg-green-100 text-green-800'} px-2 rounded text-xs font-bold">${isA?'A':'P'}</span></td><td class="text-xs text-right text-gray-400 p-2">${s.father||''}</td></tr>`; }); }
+        function exportHistoryCSV() { const start = document.getElementById('exportStart').value; const end = document.getElementById('exportEnd').value; const batch = document.getElementById('historyBatch').value; if(!start || !end) return alert("Select Dates"); const sDate = new Date(start); const eDate = new Date(end); const students = data.students.filter(s => s.batch === batch); let csv = "data:text/csv;charset=utf-8,Date,Name,Status\n"; for(let d = new Date(sDate); d <= eDate; d.setDate(d.getDate()+1)) { const dStr = d.toISOString().split('T')[0]; const rec = data.history.find(h => h.date === dStr && h.batch === batch); students.forEach(s => { let stat = "-"; if(rec) stat = rec.absentIds.includes(s.id) ? "ABSENT" : "PRESENT"; if(rec) csv += `${dStr},"${s.name}",${stat}\n`; }); } const link = document.createElement("a"); link.href = encodeURI(csv); link.download = `Report_${batch}.csv`; document.body.appendChild(link); link.click(); link.remove(); }
+        
+        function saveSettings() { data.settings.audioUrl = document.getElementById('audioLink').value; data.settings.template = document.getElementById('msgTemplate').value; data.settings.marksTemplate = document.getElementById('marksTemplate').value; saveData(); closeModal('settingsModal'); }
+        function saveData() { localStorage.setItem('bcc_data_v10', JSON.stringify(data)); }
+        function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+        function openSettings() { document.getElementById('settingsModal').classList.remove('hidden'); }
+
+        init();
+    </script>
+</body>
+</html>
